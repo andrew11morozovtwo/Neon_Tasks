@@ -1,5 +1,4 @@
 @echo off
-chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 
@@ -15,15 +14,15 @@ if not defined PY (
 )
 
 if not defined PY (
-  echo Python не найден. Установите Python и попробуйте снова.
+  echo Python not found. Install Python and try again.
   echo https://www.python.org/downloads/
   pause
   exit /b 1
 )
 
-echo Neon Tasks запускается...
-echo Адрес: http://localhost:%PORT%/
-echo Закройте это окно, чтобы остановить локальный сервер.
+echo Starting Neon Tasks...
+echo URL: http://localhost:%PORT%/
+echo Close this window to stop the local server.
 echo.
 start "" "http://localhost:%PORT%/"
 %PY% -m http.server %PORT%
