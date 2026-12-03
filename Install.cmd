@@ -6,6 +6,7 @@ set "APP_NAME=Neon Tasks"
 set "INSTALL_DIR=%LOCALAPPDATA%\NeonTasks"
 set "APP_DIR=%INSTALL_DIR%\app"
 set "SCRIPT_DIR=%~dp0"
+set "SHORTCUT=%USERPROFILE%\Desktop\Neon Tasks.lnk"
 
 echo ==========================================
 echo   Установка %APP_NAME%
@@ -13,17 +14,18 @@ echo ==========================================
 echo.
 
 where python >nul 2>nul
-if errorlevel 1 (
-  where py >nul 2>nul
-  if errorlevel 1 (
-    echo [ОШИБКА] Python не найден.
-    echo Установите Python с https://www.python.org/downloads/
-    echo и повторите установку.
-    echo.
-    pause
-    exit /b 1
-  )
-)
+if %errorlevel%==0 goto :python_ok
+where py >nul 2>nul
+if %errorlevel%==0 goto :python_ok
+
+echo [ОШИБКА] Python не найден.
+echo Установите Python: https://www.python.org/downloads/
+echo Затем запустите Install.cmd снова.
+echo.
+pause
+exit /b 1
+
+:python_ok
 
 if exist "%APP_DIR%" (
   echo Удаляю предыдущую установку...
@@ -31,58 +33,43 @@ if exist "%APP_DIR%" (
 )
 
 mkdir "%APP_DIR%" >nul 2>nul
+mkdir "%APP_DIR%\js" >nul 2>nul
+mkdir "%APP_DIR%\styles" >nul 2>nul
 
 echo Копирую файлы...
-xcopy "%SCRIPT_DIR%index.html" "%APP_DIR%\" /Y /I >nul
-xcopy "%SCRIPT_DIR%favicon.svg" "%APP_DIR%\" /Y /I >nul
-xcopy "%SCRIPT_DIR%js" "%APP_DIR%\js\" /E /Y /I >nul
-xcopy "%SCRIPT_DIR%styles" "%APP_DIR%\styles\" /E /Y /I >nul
+copy /Y "%SCRIPT_DIR%index.html" "%APP_DIR%\index.html" >nul
+copy /Y "%SCRIPT_DIR%favicon.svg" "%APP_DIR%\favicon.svg" >nul
+copy /Y "%SCRIPT_DIR%Start-Neon-Tasks.cmd" "%APP_DIR%\Start-Neon-Tasks.cmd" >nul
+xcopy "%SCRIPT_DIR%js\*" "%APP_DIR%\js\" /E /Y /I /Q >nul
+xcopy "%SCRIPT_DIR%styles\*" "%APP_DIR%\styles\" /E /Y /I /Q >nul
 
 if exist "%SCRIPT_DIR%fonts" (
-  xcopy "%SCRIPT_DIR%fonts" "%APP_DIR%\fonts\" /E /Y /I >nul
+  xcopy "%SCRIPT_DIR%fonts\*" "%APP_DIR%\fonts\" /E /Y /I /Q >nul
 )
 
-REM Create launcher
-> "%APP_DIR%\Start-Neon-Tasks.cmd" (
-  echo @echo off
-  echo chcp 65001 ^>nul
-  echo setlocal
-  echo cd /d "%%~dp0"
-  echo set "PORT=8080"
-  echo where python ^>nul 2^>nul
-  echo if %%errorlevel%%==0 ^(
-  echo   set "PY=python"
-  echo ^) else ^(
-  echo   where py ^>nul 2^>nul
-  echo   if %%errorlevel%%==0 ^(
-  echo     set "PY=py"
-  echo   ^) else ^(
-  echo     echo Python не найден. Установите Python и попробуйте снова.
-  echo     pause
-  echo     exit /b 1
-  echo   ^)
-  echo ^)
-  echo start "" "http://localhost:%%PORT%%/"
-  echo echo Neon Tasks запущен: http://localhost:%%PORT%%/
-  echo echo Закройте это окно, чтобы остановить локальный сервер.
-  echo %%PY%% -m http.server %%PORT%%
-)
+echo Создаю ярлык на рабочем столе...
+set "PS1=%TEMP%\neon_tasks_shortcut.ps1"
+> "%PS1%" echo $ws = New-Object -ComObject WScript.Shell
+>> "%PS1%" echo $s = $ws.CreateShortcut('%SHORTCUT%')
+>> "%PS1%" echo $s.TargetPath = '%APP_DIR%\Start-Neon-Tasks.cmd'
+>> "%PS1%" echo $s.WorkingDirectory = '%APP_DIR%'
+>> "%PS1%" echo $s.Description = 'Neon Tasks'
+>> "%PS1%" echo $s.Save()
 
-REM Create desktop shortcut via PowerShell
-set "SHORTCUT=%USERPROFILE%\Desktop\Neon Tasks.lnk"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('%SHORTCUT%'); $s.TargetPath = '%APP_DIR%\Start-Neon-Tasks.cmd'; $s.WorkingDirectory = '%APP_DIR%'; $s.Description = 'Neon Tasks - локальный трекер задач'; $s.IconLocation = '%SystemRoot%\System32\SHELL32.dll,220'; $s.Save()"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"
+set "PS_ERR=%errorlevel%"
+del "%PS1%" >nul 2>nul
 
-if errorlevel 1 (
-  echo [ПРЕДУПРЕЖДЕНИЕ] Не удалось создать ярлык на рабочем столе.
-  echo Вы можете запустить приложение вручную: "%APP_DIR%\Start-Neon-Tasks.cmd"
+if not "%PS_ERR%"=="0" (
+  echo [ПРЕДУПРЕЖДЕНИЕ] Не удалось создать ярлык автоматически.
+  echo Запускайте приложение файлом: %APP_DIR%\Start-Neon-Tasks.cmd
 ) else (
-  echo Ярлык создан: "%SHORTCUT%"
+  echo Ярлык создан: %SHORTCUT%
 )
 
 echo.
 echo Установка завершена.
-echo Папка приложения: "%APP_DIR%"
-echo.
-echo Дважды нажмите ярлык "Neon Tasks" на рабочем столе, чтобы запустить приложение.
+echo Папка: %APP_DIR%
+echo Запуск: дважды нажмите ярлык "Neon Tasks" на рабочем столе.
 echo.
 pause

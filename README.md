@@ -90,6 +90,7 @@ npm test
 ├── index.html
 ├── favicon.svg
 ├── Install.cmd           # Windows: двойной клик — установка и создание ярлыка
+├── Start-Neon-Tasks.cmd  # Windows: запуск локального сервера и открытие приложения
 ├── package.json
 ├── README.md
 ├── .gitignore
