@@ -1,0 +1,20 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+coverage/
+dist/
+tmp/
+temp/
+~$*
+
+# Local/source docs
+TZ-Neon-Tasks.docx
+~$-Neon-Tasks.docx
+docs/screenshots/*
+!docs/screenshots/.gitkeep

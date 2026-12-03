@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Tasks</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/board.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header">
+      <div class="header__inner">
+        <div class="brand" aria-label="Neon Tasks">
+          <svg class="brand__logo" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="logo-g" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="var(--accent)"/>
+                <stop offset="1" stop-color="var(--accent-2)"/>
+              </linearGradient>
+            </defs>
+            <path d="M32 6 L54 19 L54 45 L32 58 L10 45 L10 19 Z" stroke="url(#logo-g)" stroke-width="3.2" fill="var(--surface-solid)"/>
+            <path d="M22 33 L29 40 L43 24" stroke="var(--accent)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="brand__text">
+            <h1 class="header__title">Neon Tasks</h1>
+            <p class="header__subtitle">Трекер задач</p>
+          </div>
+        </div>
+
+        <div class="header__actions">
+          <label class="theme-switch">
+            <span class="theme-switch__label">Тема</span>
+            <select class="field__input theme-switch__select" id="theme-select" aria-label="Выбор темы">
+              <option value="dark">Тёмная</option>
+              <option value="light">Светлая</option>
+              <option value="system">Как в системе</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn--primary" id="new-task-btn">Новая задача</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="status-message" id="status-message" role="status" aria-live="polite" hidden></div>
+
+      <section class="summary" aria-label="Сводка">
+        <article class="summary__card">
+          <p class="summary__label">Всего задач</p>
+          <p class="summary__value" id="summary-total">0</p>
+        </article>
+        <article class="summary__card">
+          <p class="summary__label">В работе</p>
+          <p class="summary__value" id="summary-in-progress">0</p>
+        </article>
+        <article class="summary__card">
+          <p class="summary__label">Выполнено за 7 дней</p>
+          <p class="summary__value" id="summary-completed-week">0</p>
+        </article>
+        <article class="summary__card summary__card--danger">
+          <p class="summary__label">Просрочено</p>
+          <p class="summary__value" id="summary-overdue">0</p>
+        </article>
+      </section>
+
+      <section class="controls" aria-label="Поиск, фильтры и действия">
+        <div class="controls__row controls__row--filters">
+          <div class="field controls__search">
+            <label class="field__label" for="search-input">Поиск</label>
+            <input class="field__input" id="search-input" type="search" placeholder="Название или описание" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="filter-priority">Приоритет</label>
+            <select class="field__input" id="filter-priority">
+              <option value="">Все</option>
+              <option value="low">Низкий</option>
+              <option value="medium">Средний</option>
+              <option value="high">Высокий</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="filter-label">Метка</label>
+            <select class="field__input" id="filter-label">
+              <option value="">Все</option>
+            </select>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="filter-overdue">
+            <span>Просроченные</span>
+          </label>
+
+          <label class="check">
+            <input type="checkbox" id="filter-today">
+            <span>Срок сегодня</span>
+          </label>
+
+          <button type="button" class="btn btn--ghost" id="reset-filters-btn">Сбросить фильтры</button>
+        </div>
+
+        <div class="controls__row controls__row--actions">
+          <button type="button" class="btn btn--ghost" id="labels-btn">Метки</button>
+          <button type="button" class="btn btn--ghost" id="seed-btn">Заполнить тестовыми данными</button>
+          <button type="button" class="btn btn--ghost" id="export-btn">Экспорт JSON</button>
+          <button type="button" class="btn btn--ghost" id="import-btn">Импорт JSON</button>
+          <input type="file" id="import-input" accept=".json,application/json" hidden>
+          <button type="button" class="btn btn--ghost btn--danger" id="delete-all-btn">Удалить все данные</button>
+        </div>
+      </section>
+
+      <div class="board-tabs" id="board-tabs" role="tablist" aria-label="Колонки">
+        <button type="button" class="board-tabs__tab is-active" role="tab" aria-selected="true" data-tab="todo">К выполнению</button>
+        <button type="button" class="board-tabs__tab" role="tab" aria-selected="false" data-tab="doing">В работе</button>
+        <button type="button" class="board-tabs__tab" role="tab" aria-selected="false" data-tab="done">Готово</button>
+      </div>
+
+      <section class="board" aria-label="Доска задач">
+        <article class="column" data-status="todo">
+          <div class="column__header">
+            <h2 class="column__title">К выполнению</h2>
+            <span class="column__count" id="count-todo">0</span>
+          </div>
+          <div class="column__body" data-column="todo" aria-label="Колонка К выполнению"></div>
+        </article>
+
+        <article class="column" data-status="doing">
+          <div class="column__header">
+            <h2 class="column__title">В работе</h2>
+            <span class="column__count" id="count-doing">0</span>
+          </div>
+          <div class="column__body" data-column="doing" aria-label="Колонка В работе"></div>
+        </article>
+
+        <article class="column" data-status="done">
+          <div class="column__header">
+            <h2 class="column__title">Готово</h2>
+            <span class="column__count" id="count-done">0</span>
+          </div>
+          <div class="column__body" data-column="done" aria-label="Колонка Готово"></div>
+        </article>
+      </section>
+    </main>
+
+    <button type="button" class="btn btn--primary mobile-new-task" id="mobile-new-task-btn">Новая задача</button>
+  </div>
+
+  <div class="modal" id="task-modal" hidden>
+    <div class="modal__backdrop" data-close="task-modal"></div>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal__header">
+        <h2 class="modal__title" id="modal-title">Новая задача</h2>
+        <button type="button" class="modal__close" id="modal-close-btn" aria-label="Закрыть">×</button>
+      </div>
+      <form class="modal__form" id="task-form" novalidate>
+        <input type="hidden" id="task-id">
+
+        <div class="field">
+          <label class="field__label" for="task-title">Название <span class="field__required">*</span></label>
+          <input class="field__input" id="task-title" name="title" type="text" maxlength="100" required>
+          <p class="field__error" id="error-title" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="task-description">Описание</label>
+          <textarea class="field__input field__input--textarea" id="task-description" name="description" rows="4"></textarea>
+          <p class="field__error" id="error-description" aria-live="polite"></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field__label" for="task-priority">Приоритет</label>
+            <select class="field__input" id="task-priority" name="priority">
+              <option value="low">Низкий</option>
+              <option value="medium" selected>Средний</option>
+              <option value="high">Высокий</option>
+            </select>
+            <p class="field__error" id="error-priority" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="task-due-date">Срок</label>
+            <input class="field__input" id="task-due-date" name="dueDate" type="date">
+            <p class="field__error" id="error-dueDate" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="task-label">Метка</label>
+          <select class="field__input" id="task-label" name="labelId">
+            <option value="">Без метки</option>
+          </select>
+          <p class="field__error" id="error-labelId" aria-live="polite"></p>
+        </div>
+
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" id="modal-cancel-btn">Отмена</button>
+          <button type="submit" class="btn btn--primary" id="modal-save-btn">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="labels-modal" hidden>
+    <div class="modal__backdrop" data-close="labels-modal"></div>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="labels-modal-title">
+      <div class="modal__header">
+        <h2 class="modal__title" id="labels-modal-title">Метки</h2>
+        <button type="button" class="modal__close" id="labels-close-btn" aria-label="Закрыть">×</button>
+      </div>
+
+      <form class="modal__form" id="label-form" novalidate>
+        <input type="hidden" id="label-id">
+        <div class="field">
+          <label class="field__label" for="label-name-input">Название метки</label>
+          <input class="field__input" id="label-name-input" type="text" maxlength="30" required>
+          <p class="field__error" id="error-label-name" aria-live="polite"></p>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" id="label-cancel-edit-btn" hidden>Отмена редактирования</button>
+          <button type="submit" class="btn btn--primary" id="label-save-btn">Добавить метку</button>
+        </div>
+      </form>
+
+      <div class="labels-list" id="labels-list" aria-label="Список меток"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
