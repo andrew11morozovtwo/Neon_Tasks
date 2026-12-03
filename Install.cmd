@@ -49,14 +49,20 @@ if exist "%SCRIPT_DIR%fonts" (
 
 echo Создаю ярлык на рабочем столе...
 set "PS1=%TEMP%\neon_tasks_shortcut.ps1"
-> "%PS1%" echo $ws = New-Object -ComObject WScript.Shell
->> "%PS1%" echo $s = $ws.CreateShortcut('%SHORTCUT%')
+> "%PS1%" echo $ErrorActionPreference = 'Stop'
+>> "%PS1%" echo $desktop = [Environment]::GetFolderPath('Desktop')
+>> "%PS1%" echo if (-not $desktop) { $desktop = Join-Path $env:USERPROFILE 'Desktop' }
+>> "%PS1%" echo $shortcutPath = Join-Path $desktop 'Neon Tasks.lnk'
+>> "%PS1%" echo $ws = New-Object -ComObject WScript.Shell
+>> "%PS1%" echo $s = $ws.CreateShortcut($shortcutPath)
 >> "%PS1%" echo $s.TargetPath = '%APP_DIR%\Start-Neon-Tasks.cmd'
 >> "%PS1%" echo $s.WorkingDirectory = '%APP_DIR%'
 >> "%PS1%" echo $s.Description = 'Neon Tasks'
+>> "%PS1%" echo $s.IconLocation = '%SystemRoot%\System32\SHELL32.dll,220'
 >> "%PS1%" echo $s.Save()
+>> "%PS1%" echo Write-Output $shortcutPath
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"
+for /f "usebackq delims=" %%D in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"`) do set "SHORTCUT_CREATED=%%D"
 set "PS_ERR=%errorlevel%"
 del "%PS1%" >nul 2>nul
 
@@ -64,12 +70,13 @@ if not "%PS_ERR%"=="0" (
   echo [ПРЕДУПРЕЖДЕНИЕ] Не удалось создать ярлык автоматически.
   echo Запускайте приложение файлом: %APP_DIR%\Start-Neon-Tasks.cmd
 ) else (
-  echo Ярлык создан: %SHORTCUT%
+  echo Ярлык создан: %SHORTCUT_CREATED%
 )
 
 echo.
 echo Установка завершена.
 echo Папка: %APP_DIR%
 echo Запуск: дважды нажмите ярлык "Neon Tasks" на рабочем столе.
+echo Если ярлыка нет, запустите: %APP_DIR%\Start-Neon-Tasks.cmd
 echo.
 pause
